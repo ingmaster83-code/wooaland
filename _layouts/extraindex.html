@@ -1,0 +1,40 @@
+---
+layout: default
+---
+
+<div class="page-with-sidebar">
+<div class="region-page">
+
+  <nav class="breadcrumb" aria-label="위치">
+    <a href="/">홈</a> <span>›</span> <a href="{{ page.indexUrl }}">{{ page.indexName }}</a>
+  </nav>
+
+  <div class="region-page-header">
+    <h1>{{ page.info.icon }} {{ page.h1 }}</h1>
+    <p>{{ page.sub }}</p>
+  </div>
+
+  <p class="summary-p">{{ page.summary }}</p>
+
+  <div class="ad-slot">
+    {% include ad.html %}
+  </div>
+
+  {% if page.chips %}
+  <div class="chip-row">
+    {% for c in page.chips %}<a class="chip" href="{{ c.url }}">{{ c.name }}<em>{{ c.sub }}</em></a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if page.rows %}
+  <div class="tbl-wrap"><table class="trade-tbl">
+    <thead><tr><th>순위</th><th>시군구</th><th>거래(36개월)</th><th>평당가 중앙값</th><th>거래금액 중앙값</th></tr></thead>
+    <tbody>{% for r in page.rows %}<tr><td>{{ r.rank }}</td><td><a href="{{ r.url }}">{{ r.name }}</a></td><td>{{ r.n }}건</td><td><b>{{ r.med }}</b></td><td>{{ r.mp }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+
+</div>
+<aside class="tool-sidebar"></aside>
+</div>

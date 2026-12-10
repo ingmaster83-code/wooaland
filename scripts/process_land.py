@@ -36,6 +36,12 @@ MIN_TOTAL = 8000
 KIND_SITE = {"land": "land", "nrg": "shop", "indu": "factory", "sh": "house"}
 EXCL_JIMOK = {"도로", "하천", "구거", "제방", "묘지", "수도용지", "철도용지", "유지", "양어장", "공원", "체육용지", "종교용지", "사적지", "학교용지"}   # 시세 통계에서 제외(비시장·특수)
 MAIN_JIMOK = ["대", "전", "답", "임야", "과수원", "잡종지", "공장용지", "목장용지"]
+# 확장 페이지(_rawdata/ex_*.json → _plugins/zz_extra_pages.rb). GitHub Pages 1GB 한도 때문에 거래가 많은 조합만 만든다.
+MIN_DJ = 25          # 읍면동 × 지목
+MIN_ZONE = 10        # 시군구 × 용도지역(토지)
+MIN_USE = 15         # 시군구 × 건물용도(상가·공장)
+SKIP_ZONE = {"용도미지정", "기타"}
+EX_KEYS = ("n", "n12", "last", "w", "med", "mp", "t", "z", "b", "c", "age", "r")
 
 
 def ymd_of(d):
@@ -148,7 +154,50 @@ def summarize(rows, kind, recent_n=15):
     return rec
 
 
+def extra_records(kind, by_dong, by_sg):
+    """읍면동×지목 / 시군구×용도지역 / 시군구×건물용도. 상위 묶음과 거의 같은(비중이 대부분인) 조합은 중복이라 뺀다."""
+    out = []
+
+    def add(x, sgg, rows, dong, key):
+        rec = summarize(rows, kind, 10)
+        rec = {k: v for k, v in rec.items() if k in EX_KEYS}
+        do, sg = SGG[sgg]
+        rec.update({"x": x, "k": KIND_SITE[kind], "do": do, "sg": sg, "dong": dong, "key": key})
+        out.append(rec)
+
+    if kind == "land":
+        for (sgg, umd), rows in by_dong.items():
+            if not umd:
+                continue
+            groups = defaultdict(list)
+            for x in rows:
+                if x["jm"] in MAIN_JIMOK:
+                    groups[x["jm"]].append(x)
+            for jm, v in groups.items():
+                if MIN_DJ <= len(v) < len(rows) * 0.9:
+                    add("dj", sgg, v, umd, jm)
+        for sgg, rows in by_sg.items():
+            groups = defaultdict(list)
+            for x in rows:
+                if x["zone"] and x["zone"] not in SKIP_ZONE:
+                    groups[x["zone"]].append(x)
+            for zone, v in groups.items():
+                if MIN_ZONE <= len(v) < len(rows) * 0.95:
+                    add("zone", sgg, v, "", zone)
+    elif kind in ("nrg", "indu"):
+        for sgg, rows in by_sg.items():
+            groups = defaultdict(list)
+            for x in rows:
+                if x["ty"] != "기타":
+                    groups[x["ty"]].append(x)
+            for ty, v in groups.items():
+                if MIN_USE <= len(v) < len(rows) * 0.95:
+                    add("use", sgg, v, "", ty)
+    return out
+
+
 def main():
+    ex_by_do = defaultdict(list)
     out_by_do = defaultdict(list)
     stat = Counter()
     for kind in ("land", "nrg", "indu", "sh"):
@@ -198,10 +247,13 @@ def main():
             dn = defaultdict(list)
             for x in rows:
                 dn[x["dg"]].append(x["py"])
-            rec["dl"] = [[d, len(v), round(med(v))] for d, v in sorted(dn.items(), key=lambda kv: -len(kv[1]))[:12] if len(v) >= 2]
+            rec["dl"] = [[d, len(v), round(med(v))] for d, v in sorted(dn.items(), key=lambda kv: -len(kv[1]))[:12] if len(v) >= 2 and len(by_dong[(sgg, d)]) >= MIN_DONG]
             rec.update({"k": site, "do": do, "sg": sg, "dong": "", "sgg": sgg, "jm": jm})
             out_by_do[do].append(rec)
             stat["land_jm"] += 1
+        for rec in extra_records(kind, {k: v for k, v in by_dong.items() if k[0] in by_sg}, by_sg):
+            ex_by_do[rec["do"]].append(rec)
+            stat["ex_" + rec["x"]] += 1
 
     for old in RAW.glob("land_[!h]*.json"):
         old.unlink()
@@ -213,6 +265,11 @@ def main():
         (RAW / f"land_{do}.json").write_text(json.dumps(lst, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         total += len(lst)
         latest = max(latest, max(r["last"] for r in lst))
+    for old in RAW.glob("ex_*.json"):
+        old.unlink()
+    for do, lst in ex_by_do.items():
+        lst.sort(key=lambda r: (r["x"], r["k"], r["sg"], r["dong"], r["key"]))
+        (RAW / f"ex_{do}.json").write_text(json.dumps(lst, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (RAW / "land_meta.json").write_text(json.dumps({"latest": latest, "built": ymd_of(TODAY), "min_dong": MIN_DONG}), encoding="utf-8")
     sz = sum(f.stat().st_size for f in RAW.glob("land_*.json")) / 1e6
     print(f"레코드 {total:,} / {sz:.1f}MB / " + " ".join(f"{k}={v:,}" for k, v in sorted(stat.items())) + f" / 최근 거래일 {latest}")

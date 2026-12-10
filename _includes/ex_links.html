@@ -1,0 +1,7 @@
+{% for b in page.exLinks %}
+  <h2 class="group-title">{{ b.title }}</h2>
+  <div class="chip-row">
+    {% for l in b.links %}<a class="chip" href="{{ l.url }}">{{ l.name }}<em>{{ l.sub }}</em></a>
+    {% endfor %}
+  </div>
+{% endfor %}

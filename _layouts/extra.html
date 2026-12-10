@@ -1,0 +1,98 @@
+---
+layout: default
+---
+
+<div class="page-with-sidebar">
+<div class="region-page">
+
+  <nav class="breadcrumb" aria-label="위치">
+    <a href="/">홈</a>
+    {% for c in page.crumbs %}<span>›</span> <a href="{{ c.url }}">{{ c.name }}</a>
+    {% endfor %}<span>›</span> <span>{{ page.label }}</span>
+  </nav>
+
+  <div class="region-page-header">
+    <h1>{{ page.h1 }}</h1>
+    <p>{{ page.sub }}</p>
+  </div>
+
+  <div class="ratio-box">
+    <div class="ratio-num" style="font-size:1.6rem;min-width:170px;">{{ page.med }}</div>
+    <div class="ratio-txt">
+      <b>{{ page.medLabel }}</b>
+      ㎡당 약 {{ page.medSqm }}만원 · 거래금액 중앙값 {{ page.mp }}
+    </div>
+  </div>
+
+  <p class="summary-p">{{ page.summary }}</p>
+
+  <div class="info-box">
+    ℹ️ 국토교통부 실거래가 신고 자료의 중앙값입니다(지분·해제 거래 제외). 지번은 공개 자료에서 일부가 가려져 있습니다. (최근 거래 반영: {{ page.latest }})
+  </div>
+
+  <div class="ad-slot">
+    {% include ad.html %}
+  </div>
+
+  <h2 class="group-title">📈 기간별 평당가 변화</h2>
+  <div class="tbl-wrap"><table class="trade-tbl">
+    <thead><tr><th>기간</th><th>거래</th><th>평당가 중앙값</th><th>이전 기간 대비</th></tr></thead>
+    <tbody>{% for w in page.wRows %}<tr><td>{{ w.name }}<br><small style="color:#6B7280;">{{ w.period }}</small></td><td>{{ w.n }}건</td><td><b>{{ w.med }}</b></td><td class="{% if w.up %}chg-up{% else %}chg-down{% endif %}">{{ w.chg }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+
+  {% if page.tRows.size > 0 %}
+  <h2 class="group-title">🏷️ 지목별 시세</h2>
+  <div class="tbl-wrap"><table class="trade-tbl">
+    <thead><tr><th>지목</th><th>거래</th><th>평당가 중앙값</th><th>면적 중앙값(㎡)</th><th>거래금액 중앙값</th></tr></thead>
+    <tbody>{% for t in page.tRows %}<tr><td>{{ t.ty }}</td><td>{{ t.n }}건</td><td>{{ t.py }}</td><td>{{ t.a }}</td><td>{{ t.amt }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+
+  {% if page.zones.size > 0 %}
+  <div class="chip-row" style="margin-top:10px;">
+    <span style="color:#6B7280;font-size:.85rem;margin-right:4px;">주요 용도지역</span>
+    {% for z in page.zones %}<span class="chip">{{ z.z }}<em>{{ z.n }}건</em></span>{% endfor %}
+  </div>
+  {% endif %}
+
+  <h2 class="group-title">🧾 최근 거래 내역</h2>
+  <div class="tbl-wrap"><table class="trade-tbl">
+    <thead><tr><th>계약일</th><th>동·리</th><th>{% if page.isLand %}지목{% else %}용도{% endif %}</th><th>면적(㎡)</th><th>거래금액</th><th>평당가</th><th>지번</th></tr></thead>
+    <tbody>{% for t in page.tRecent %}<tr><td>{{ t.d }}</td><td>{{ t.dg }}</td><td>{{ t.ty }}</td><td>{{ t.a }}</td><td>{{ t.amt }}</td><td>{{ t.py }}</td><td>{{ t.jb }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+
+<!-- ad2 -->
+  <div class="ad-slot">
+    {% include ad.html %}
+  </div>
+
+  {% if page.peers.size > 0 %}
+  <h2 class="group-title">{{ page.peerTitle }}</h2>
+  <div class="chip-row">
+    {% for p in page.peers %}<a class="chip" href="{{ p.url }}">{{ p.name }}<em>{{ p.med }}</em></a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if page.siblings.size > 0 %}
+  <h2 class="group-title">{{ page.sibTitle }}</h2>
+  <div class="chip-row">
+    {% for p in page.siblings %}<a class="chip" href="{{ p.url }}">{{ p.name }}<em>{{ p.med }}</em></a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% include faq.html %}
+
+  <div class="tip-box">
+    <h2>거래 전에 확인하세요</h2>
+    <p>평당가는 같은 지역·같은 조건 안에서도 도로 접합, 모양, 주변 개발 계획에 따라 크게 달라집니다. 거래 전에는 등기부등본과 토지이용계획을 확인하세요.</p>
+    <p class="hub-links" style="margin-top:10px;"><a href="{{ page.hubUrl }}">{{ page.hubName }} →</a> <a href="{{ page.moreUrl }}">{{ page.moreName }} →</a> <a href="/guide/">실거래가 보는 법 →</a></p>
+  </div>
+
+</div>
+<aside class="tool-sidebar"></aside>
+</div>

@@ -11,3 +11,4 @@ _rawdata/land_*.json
 !_rawdata/land_hist/
 *.pyc
 __pycache__/
+_rawdata/ex_*.json
